@@ -1,5 +1,16 @@
 # Okta 03 — Una tarjeta robada, dos factores y un mayorista cabreado
 
+| Ficha técnica | Detalle |
+|---|---|
+| Plataforma | Okta Identity Engine |
+| Entorno | Okta Integrator Free Plan |
+| Área IAM | Authentication & Access Management |
+| Tecnologías | MFA, FIDO2 WebAuthn, Windows Hello, SAML 2.0 |
+| Controles | Global Session Policy, App Sign-in Policy, Default Deny |
+| Auditoría | Okta System Log |
+| Fecha de realización | 26 de noviembre de 2026 |
+| Estado | Completado y verificado |
+
 ## 1. Descripción del proyecto
 
 Este laboratorio está inspirado en el episodio 1x06 de *La que se avecina*: **«Un voyeur, una inspección y una tarjeta de crédito»**.
@@ -137,6 +148,7 @@ Su regla principal quedó configurada de la siguiente manera:
 | Maximum global session lifetime | 1 day |
 | Maximum global session idle time | 2 hours |
 | Session cookies persist across browser sessions | Disabled |
+| Users will be prompted for MFA | At every sign in |
 
 La política se situó por encima de `Default Policy`.
 
@@ -158,8 +170,9 @@ Se utilizó IAMShowcase como Service Provider de demostración.
 | Name ID format | Unspecified |
 | Application username | Okta username |
 | Default RelayState | Vacío |
-| Certificado de firma activo | SHA-2 |
+| Certificado de firma activo | Activo |
 | Grupo asignado | `Mariscos Recio` |
+| SSO flow | IdP-initiated SSO |
 
 IAMShowcase se utilizó exclusivamente para probar el flujo de federación SAML.
 
@@ -284,6 +297,7 @@ Dentro de la política se configuró la regla `Mariscos Recio - MFA` con los sig
 | Maximum Okta global session lifetime | 1 day |
 | Maximum idle time | 2 hours |
 | Session cookies persist across browser sessions | Disabled |
+| Users will be prompted for MFA | At every sign in |
 
 La política se situó por encima de `Default Policy`, de manera que los miembros de Mariscos Recio recibieran los requisitos específicos de autenticación.
 
@@ -548,7 +562,7 @@ En System Log se localizaron dos evaluaciones de la política con resultado `DEN
 | Campo | Resultado |
 |---|---|
 | Fecha | 26/11/2026 |
-| Hora | 20:34:09 |
+| Hora | 20:34:08 |
 | Actor | Javier Maroto |
 | Evento | Evaluation of sign-on policy |
 | Aplicación | Mariscos Recio - Portal de Pedidos |
@@ -675,7 +689,7 @@ System Log confirmó que la denegación procedía de la Catch-all Rule.
 | Campo | Resultado |
 |---|---|
 | Fecha | 26/11/2026 |
-| Hora | 20:34:09 |
+| Hora | 20:34:08 |
 | Actor | Javier Maroto |
 | Evento | Evaluation of sign-on policy |
 | Aplicación | Mariscos Recio - Portal de Pedidos |
@@ -834,6 +848,8 @@ Asimismo, se utilizó Windows Hello para registrar una passkey en un dispositivo
 
 Estas limitaciones se mantuvieron explícitas para no atribuir al laboratorio capacidades que no fueron configuradas o verificadas.
 
+IAMShowcase acepta aserciones procedentes de distintos Identity Providers sin exigir una relación de confianza previamente establecida. Por tanto, las pruebas realizadas demuestran el funcionamiento del flujo SAML iniciado desde Okta, pero no acreditan una relación de confianza segura entre IdP y SP ni una validación de seguridad equivalente a la de un entorno de producción.
+
 ## 7. Conclusiones
 
 El incidente de la tarjeta de crédito de Antonio Recio sirvió como punto de partida para implementar un modelo de autenticación reforzada en Okta, combinando **autenticación multifactor (MFA), passkeys FIDO2 WebAuthn y políticas de acceso específicas para aplicaciones**.
@@ -911,6 +927,8 @@ Antonio Recio ya puede acceder a su Portal de Pedidos sin depender exclusivament
 - [Okta — Create Phishing-resistant App Sign-in Policies](https://help.okta.com/oie/en-us/content/topics/identity-engine/authenticators/pr-set-up-policies.htm)
 - [Okta — Authentication Scenarios](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/asop-authentication-scenarios.htm)
 - [Okta — Create SAML App Integrations](https://help.okta.com/en-us/Content/topics/apps/apps_app_integration_wizard_saml.htm)
+
+Okta — System Log
 
 ### Service Provider de pruebas
 
