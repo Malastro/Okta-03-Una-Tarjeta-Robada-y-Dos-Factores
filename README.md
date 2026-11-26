@@ -68,134 +68,89 @@ También se investigará una incidencia de autenticación provocada por credenci
 
 ## 3. Entorno y tecnologías utilizadas
 
-El laboratorio se desarrolló en un entorno **Okta Integrator Free Plan**, reutilizando identidades y configuraciones de los laboratorios anteriores.
-
-Se utilizaron dos cuentas de prueba para validar comportamientos distintos: Antonio Recio como usuario autorizado y Javier Maroto como usuario externo al grupo protegido.
+El laboratorio se desarrolló en **Okta Identity Engine**, utilizando una organización de Okta Integrator Free Plan y reutilizando identidades de los laboratorios anteriores.
 
 ### 3.1. Tecnologías y funcionalidades
 
-| Tecnología | Aplicación en el laboratorio |
+| Tecnología | Finalidad |
 |---|---|
-| Okta Identity Cloud | Plataforma central de autenticación y gestión de acceso. |
-| Universal Directory | Administración de las identidades de prueba. |
-| Okta Groups | Delimitación del personal autorizado de Mariscos Recio. |
-| Authenticator Enrollment Policies | Revisión de los requisitos existentes de inscripción de autenticadores. |
-| Global Session Policies | Exigencia de contraseña y MFA para establecer una sesión en Okta. |
-| App Sign-in Policies | Aplicación de requisitos de autenticación específicos al Portal de Pedidos. |
-| Okta Verify | Segundo factor utilizado durante las pruebas de MFA convencional. |
-| Passkey / FIDO2 WebAuthn | Autenticación resistente al phishing mediante Windows Hello. |
-| SAML 2.0 | Federación entre Okta y el Service Provider de pruebas. |
-| IAMShowcase | Recepción de respuestas SAML y validación del flujo de federación. |
-| System Log | Investigación de eventos de autenticación, evaluación de políticas y autorización. |
+| Universal Directory y Okta Groups | Gestión de identidades y pertenencias a grupos. |
+| Authenticator Enrollment Policies | Revisión de los requisitos de inscripción de autenticadores. |
+| Global Session Policies | Control de los requisitos de autenticación de la sesión global. |
+| App Sign-in Policies | Protección del acceso a aplicaciones específicas. |
+| Okta Verify | Autenticación multifactor mediante TOTP. |
+| FIDO2 WebAuthn y Windows Hello | Autenticación resistente al phishing. |
+| SAML 2.0 | Federación de identidades. |
+| IAMShowcase | Service Provider de demostración. |
+| System Log | Auditoría y troubleshooting. |
 
-### 3.2. Identidades utilizadas
+### 3.2. Identidades
 
-| Usuario | Función |
+| Identidad | Función |
 |---|---|
-| Antonio Recio | Usuario autorizado para acceder al Portal de Pedidos. |
-| Javier Maroto | Usuario de control utilizado para verificar la denegación de acceso. |
-| Super Administrator | Configuración de políticas, integración SAML y revisión de eventos. |
+| Antonio Recio | Usuario autorizado y miembro de `Mariscos Recio`. |
+| Javier Maroto | Usuario externo al grupo, utilizado para la prueba negativa. |
+| Super Administrator | Configuración y auditoría del entorno. |
 
-Antonio ya disponía de contraseña, Okta Verify registrado en un iPhone y correo electrónico como métodos de seguridad.
+Antonio disponía inicialmente de contraseña, Okta Verify en un iPhone y correo electrónico como métodos de seguridad. Durante el laboratorio registró una passkey mediante Windows Hello en Windows 11.
 
-La passkey se registró durante el laboratorio mediante Windows Hello en un dispositivo Windows 11.
+### 3.3. Configuración inicial
 
-Javier se utilizó exclusivamente para comprobar el comportamiento de la política ante un usuario que no pertenecía al grupo autorizado.
+Se conservaron las políticas existentes para evitar interferencias con otros laboratorios.
 
-### 3.3. Grupos y políticas existentes
-
-Antes de modificar el entorno, se revisaron las pertenencias de Antonio Recio.
-
-| Grupo | Pertenencia |
-|---|---|
-| `Everyone` | Automática |
-| `Slack` | Gestionada mediante Group Rule |
-| `Junta` | Manual |
-| `Mariscos Recio` | Manual |
-
-El grupo `Mariscos Recio` se creó específicamente para este laboratorio y se incorporó a Antonio como único miembro.
-
-También se identificaron las siguientes políticas existentes:
-
-| Política | Tipo | Ámbito |
+| Política existente | Tipo | Ámbito |
 |---|---|---|
 | `RH-Enrollment` | Authenticator Enrollment Policy | `GRP-RH` |
 | `Junta` | Authenticator Enrollment Policy | `Junta` |
 | `Policy-RH` | Global Session Policy | `GRP-RH` |
 | `Default Policy` | Global Session Policy | `Everyone` |
 
-Estas configuraciones se conservaron para evitar interferencias con otros laboratorios.
-
-La Default Policy permitía establecer sesiones sin exigir MFA específicamente desde esa política. Este comportamiento sirvió como referencia para crear un requisito adicional para Mariscos Recio.
+Se creó el grupo `Mariscos Recio`, incorporando a Antonio como único miembro.
 
 ### 3.4. Global Session Policy
 
-Se creó la política:
-
-**`MFA Mariscos Recio`**
-
-Asignada exclusivamente al grupo `Mariscos Recio`.
-
-Su regla principal quedó configurada de la siguiente manera:
-
 | Parámetro | Configuración |
 |---|---|
+| Policy name | `MFA Mariscos Recio` |
 | Rule name | `Mariscos Recio - MFA` |
-| Grupo asociado a la política | `Mariscos Recio` |
+| Grupo | `Mariscos Recio` |
 | Access | Allowed |
 | Establish the user session with | A password |
 | Multifactor authentication | Required |
-| Maximum global session lifetime | 1 day |
-| Maximum global session idle time | 2 hours |
-| Session cookies persist across browser sessions | Disabled |
 | Users will be prompted for MFA | At every sign in |
+| Maximum session lifetime | 1 day |
+| Maximum idle time | 2 hours |
+| Persistent session cookies | Disabled |
 
-La política se situó por encima de `Default Policy`.
-
-Durante las pruebas, Antonio tuvo que autenticarse mediante contraseña y Okta Verify para establecer su sesión.
-
-### 3.5. Aplicación SAML 2.0
-
-Para comprobar el acceso a una aplicación protegida, se creó la integración:
-
-**`Mariscos Recio - Portal de Pedidos`**
-
-Se utilizó IAMShowcase como Service Provider de demostración.
+### 3.5. Integración SAML 2.0
 
 | Parámetro | Configuración |
 |---|---|
-| Sign-in method | SAML 2.0 |
-| Single sign-on URL | `https://sptest.iamshowcase.com/acs` |
-| Audience URI (SP Entity ID) | `IAMShowcase` |
-| Name ID format | Unspecified |
+| Application name | `Mariscos Recio - Portal de Pedidos` |
+| Identity Provider | Okta |
+| Service Provider | IAMShowcase |
+| Single sign-on URL (ACS) | `https://sptest.iamshowcase.com/acs` |
+| Audience URI | `IAMShowcase` |
+| NameID format | Unspecified |
 | Application username | Okta username |
 | Default RelayState | Vacío |
-| Certificado de firma activo | Activo |
-| Grupo asignado | `Mariscos Recio` |
+| Certificado de firma SAML | Activo |
 | SSO flow | IdP-initiated SSO |
+| Grupo asignado | `Mariscos Recio` |
 
-IAMShowcase se utilizó exclusivamente para probar el flujo de federación SAML.
-
-El nombre `Mariscos Recio - Portal de Pedidos` representa una aplicación ficticia del escenario. No se desarrolló un portal empresarial propio.
-
-La prueba se consideró completada cuando el Service Provider mostró el mensaje de federación correcta e identificó a Antonio mediante su `NameID`.
+El Portal de Pedidos representa una aplicación ficticia. IAMShowcase se utilizó exclusivamente para comprobar el flujo de federación.
 
 ### 3.6. App Sign-in Policy
 
-Se creó una política de autenticación independiente:
+**Política:** `Acceso seguro Mariscos Recio`
 
-**`Acceso seguro Mariscos Recio`**
-
-La política se asoció exclusivamente a la aplicación `Mariscos Recio - Portal de Pedidos`.
-
-Su configuración final quedó definida mediante dos reglas.
-
-**Regla 1: Acceso resistente al phishing**
+**Aplicación protegida:** `Mariscos Recio - Portal de Pedidos`
 
 | Parámetro | Configuración |
 |---|---|
 | Priority | 1 |
-| User's group membership includes | `Mariscos Recio` |
+| Rule name | `Acceso resistente al phishing` |
+| Group membership | `Mariscos Recio` |
 | Access | Allowed after successful authentication |
 | User must authenticate with | Any 2 factor types |
 | Possession factor constraints | Phishing resistant |
@@ -203,39 +158,27 @@ Su configuración final quedó definida mediante dos reglas.
 | Authentication methods | Allow any method that can meet the requirements |
 | Prompt for authentication | Every time user signs in to resource |
 
-La regla permite el acceso a los miembros de `Mariscos Recio` que satisfacen los requisitos de autenticación.
-
-**Regla 2: Catch-all Rule**
-
-| Parámetro | Configuración |
-|---|---|
-| Priority | 2 |
-| Condition | Any request |
-| Access | Denied |
-
-La Catch-all Rule se configuró para denegar las solicitudes que no coincidieran con la regla prioritaria.
-
-Esta configuración aplica el principio de *default deny*: las solicitudes deben cumplir expresamente las condiciones de acceso permitidas.
+La `Catch-all Rule`, situada en segunda posición, se configuró con `Access: Denied` para aplicar el principio de *default deny*.
 
 ### 3.7. Arquitectura de autenticación
 
-El laboratorio utiliza dos niveles de protección.
+```mermaid
+flowchart TD
+    A[Usuario] --> B[Global Session Policy]
+    B --> C[Contraseña y MFA para Mariscos Recio]
+    C --> D[Okta Dashboard]
+    D --> E[Portal de Pedidos]
+    E --> F[App Sign-in Policy]
+    F --> G{Miembro de Mariscos Recio?}
+    G -->|Sí| H[Autenticación resistente al phishing]
+    H -->|Requisitos satisfechos| I[ALLOW]
+    I --> J[SSO SAML 2.0]
+    J --> K[IAMShowcase]
+    G -->|No| L[Catch-all Rule]
+    L --> M[DENY]
+```
 
-**Primer nivel: sesión global de Okta**
-
-Antonio accede a Okta mediante contraseña y Okta Verify, cumpliendo los requisitos de `MFA Mariscos Recio`.
-
-**Segundo nivel: acceso a la aplicación**
-
-Cuando Antonio selecciona el Portal de Pedidos, Okta evalúa `Acceso seguro Mariscos Recio`.
-
-La regla exige un autenticador resistente al phishing. Durante el laboratorio, Antonio registró una passkey mediante Windows Hello y completó posteriormente el acceso federado.
-
-En cambio, Javier Maroto pudo iniciar sesión en Okta y visualizar la aplicación mientras estuvo asignada temporalmente, pero recibió una denegación al intentar acceder al Portal de Pedidos.
-
-System Log confirmó que la denegación procedía de la Catch-all Rule.
-
-Este diseño permitió comprobar que **una sesión global válida y una aplicación asignada no garantizan por sí solas que el usuario pueda superar los controles de autenticación específicos del recurso**.
+La Global Session Policy controla los requisitos de establecimiento de sesión, mientras que la App Sign-in Policy establece las condiciones de acceso al Portal de Pedidos.
 
 ## 4. Desarrollo del laboratorio
 
@@ -398,7 +341,7 @@ La vista previa confirmó que los campos `Recipient` y `Audience` contenían los
 
 Esta revisión no se consideró una prueba de SSO, ya que todavía no se había ejecutado una federación real con el Service Provider.
 
-Después de completar el asistente, se comprobó que la aplicación estaba activa y disponía de un certificado de firma SHA-2 activo.
+Después de completar el asistente, se comprobó que la aplicación estaba activa y disponía de un certificado de firma SAML habilitado, con SHA-2 como algoritmo criptográfico indicado en la configuración.
 
 Finalmente, se realizaron dos configuraciones:
 
@@ -508,6 +451,8 @@ Esta prueba confirmó que mantener una sesión global activa en Okta no eliminab
 
 No fue necesario registrar otra passkey.
 
+Aunque la regla estaba configurada para solicitar autenticación cada vez que se accediera al recurso, Okta contempla un período de gracia de diez segundos tras una autenticación correcta. Por tanto, este requisito no implica necesariamente que aparezca una nueva solicitud de autenticación en todos los accesos realizados inmediatamente después del anterior.
+
 ### 4.10. Endurecimiento de la Catch-all Rule
 
 Durante la revisión de seguridad se comprobó que la política `Acceso seguro Mariscos Recio` tenía una Catch-all Rule que permitía el acceso mediante autenticación resistente al phishing.
@@ -595,136 +540,71 @@ Con esta restauración, el acceso a la aplicación volvió a quedar asignado ún
 
 ## 5. Pruebas y resultados
 
-Una vez configuradas las políticas de autenticación y la integración SAML 2.0, se realizaron distintas pruebas para verificar cómo respondía Okta ante solicitudes de acceso legítimas y no autorizadas.
-
-Las comprobaciones se llevaron a cabo utilizando las identidades de Antonio Recio y Javier Maroto, con resultados contrastados mediante la consola de administración, el Service Provider de pruebas y los eventos de System Log.
+Las pruebas se realizaron el 26 de noviembre de 2026 y se contrastaron mediante Okta System Log, la consola de administración y el Service Provider IAMShowcase.
 
 ### 5.1. Pruebas funcionales
 
-| Prueba | Acción realizada | Resultado observado | Estado |
-|---|---|---|---|
-| 01. Autenticación multifactor | Iniciar sesión como Antonio con la Global Session Policy `MFA Mariscos Recio`. | Okta solicita contraseña y Okta Verify. | Correcto |
-| 02. Evaluación de política global | Revisar el inicio de sesión de Antonio en System Log. | La regla `Mariscos Recio - MFA` aparece en un evento `CHALLENGE`, seguido de autenticación correcta. | Verificado |
-| 03. Protección de la aplicación | Asociar `Acceso seguro Mariscos Recio` al Portal de Pedidos. | La aplicación queda protegida mediante una App Sign-in Policy específica. | Correcto |
-| 04. MFA convencional insuficiente | Intentar acceder utilizando contraseña y código TOTP. | Okta exige registrar una passkey antes de continuar. | Verificado |
-| 05. Registro de passkey | Registrar un autenticador FIDO2 mediante Windows Hello. | Okta registra correctamente el nuevo método de seguridad. | Correcto |
-| 06. Federación SAML | Completar el acceso al Service Provider IAMShowcase. | El servicio confirma la federación y muestra el NameID de Antonio. | Correcto |
-| 07. Auditoría del acceso | Revisar los eventos de autenticación y SSO. | Se identifican eventos `SUCCESS` y una evaluación `ALLOW`. | Verificado |
-| 08. Reautenticación | Volver al Portal de Pedidos con una sesión global activa. | Okta vuelve a ofrecer la passkey y permite completar el acceso. | Correcto |
-| 09. Denegación por defecto | Configurar la Catch-all Rule con `Access: Denied`. | Las solicitudes que no coinciden con la regla principal quedan sujetas a denegación. | Configurado |
-| 10. Acceso autorizado tras el cambio | Repetir el acceso de Antonio con su passkey. | La aplicación continúa siendo accesible para Antonio. | Correcto |
-| 11. Acceso no autorizado | Asignar temporalmente la aplicación a Javier, sin incluirlo en `Mariscos Recio`. | Okta deniega el acceso mediante la Catch-all Rule. | Verificado |
-| 12. Restauración | Retirar la asignación temporal de Javier. | Se conserva el acceso asignado al grupo `Mariscos Recio`. | Completado |
+| Nº | Prueba | Resultado observado |
+|---|---|---|
+| 01 | MFA en la sesión global | Antonio accede mediante contraseña y Okta Verify. |
+| 02 | Evaluación de la Global Session Policy | `CHALLENGE`, seguido de autenticación correcta. |
+| 03 | Asociación de la App Sign-in Policy | Política vinculada al Portal de Pedidos. |
+| 04 | Acceso mediante contraseña y TOTP | Insuficiente para satisfacer la restricción resistente al phishing. |
+| 05 | Registro de passkey | Windows Hello registrado correctamente. |
+| 06 | Federación SAML | IAMShowcase confirma la federación. |
+| 07 | Auditoría del acceso | Eventos `SUCCESS` y evaluación `ALLOW`. |
+| 08 | Reautenticación | Nueva verificación mediante passkey con sesión global activa. |
+| 09 | Denegación por defecto | Catch-all Rule configurada con `Access: Denied`. |
+| 10 | Acceso autorizado tras el cambio | Antonio conserva el acceso al Portal de Pedidos. |
+| 11 | Prueba negativa | Javier recibe `DENY` mediante la Catch-all Rule. |
+| 12 | Restauración del entorno | Asignación temporal de Javier eliminada. |
 
-Las pruebas confirmaron que los requisitos de autenticación podían variar según el recurso solicitado y que una sesión global válida no garantizaba automáticamente el acceso a todas las aplicaciones.
-
-### 5.2. Comparación de los mecanismos de autenticación
-
-Durante el laboratorio se comprobaron dos escenarios.
-
-**Escenario A: acceso a Okta Dashboard**
-
-Antonio inició sesión utilizando contraseña y Okta Verify.
-
-La Global Session Policy `MFA Mariscos Recio` exigía autenticación multifactor, y los eventos posteriores confirmaron que el proceso se completó correctamente.
-
-**Escenario B: acceso al Portal de Pedidos**
-
-Antonio ya disponía de una sesión global activa, pero la App Sign-in Policy exigía autenticación resistente al phishing.
-
-La combinación de contraseña y código TOTP no fue suficiente para completar el acceso.
-
-Okta solicitó registrar una passkey mediante Windows Hello. Tras finalizar el registro, la política devolvió `ALLOW` y se completó la federación SAML.
+### 5.2. Comparación de mecanismos de autenticación
 
 | Característica | Contraseña + TOTP | Passkey FIDO2 WebAuthn |
 |---|---|---|
-| Autenticación multifactor | Sí | Puede satisfacer requisitos multifactor mediante verificación local |
-| Resistencia al phishing | No | Sí, mediante vinculación criptográfica al origen |
+| Autenticación multifactor | Sí | Puede satisfacer MFA mediante verificación local. |
+| Resistencia al phishing | No | Sí |
 | Introducción de códigos temporales | Sí | No |
 | Método utilizado | Password + Okta Verify | Windows Hello |
-| Resultado en el Portal de Pedidos | Insuficiente por sí solo | Acceso permitido tras satisfacer la política |
+| Resultado en el Portal de Pedidos | Insuficiente | Permitido tras satisfacer la política |
 
-La comparación demuestra que **utilizar varios factores no garantiza automáticamente que la autenticación sea resistente al phishing**.
+La prueba demuestra que utilizar varios factores no garantiza automáticamente que la autenticación sea resistente al phishing.
 
-### 5.3. Validación de la federación SAML
+### 5.3. Federación SAML
 
-La integración `Mariscos Recio - Portal de Pedidos` utilizó Okta como Identity Provider e IAMShowcase como Service Provider.
+| Parámetro | Resultado |
+|---|---|
+| Identity Provider | Okta |
+| Service Provider | IAMShowcase |
+| Flujo | IdP-initiated SSO |
+| NameID recibido | `arecio@montepinar.com` |
+| System Log | User single sign on to app — `SUCCESS` |
+| Evidencia | `03-ArecioPasskey.png` y `04-AuditoriaPasskey.png` |
 
-La configuración incluyó:
-
-- ACS: `https://sptest.iamshowcase.com/acs`
-- Audience URI: `IAMShowcase`
-- NameID: nombre de usuario de Okta
-
-La vista previa de la aserción permitió comprobar inicialmente los valores de `Recipient` y `Audience`.
-
-Posteriormente, el acceso real al Service Provider confirmó que la federación se había completado correctamente.
-
-IAMShowcase mostró el mensaje:
+IAMShowcase confirmó la recepción de la aserción mediante el mensaje:
 
 `You successfully federated into this demo site!`
 
-También identificó al usuario mediante:
+La prueba acredita el funcionamiento del flujo de federación en un entorno de demostración, con las limitaciones descritas en el apartado 6.6.
 
-`NameID: arecio@montepinar.com`
-
-Esta prueba validó el funcionamiento del flujo de federación en el entorno de demostración utilizado.
-
-No se desarrolló una aplicación empresarial propia ni se realizaron pruebas de aprovisionamiento SCIM.
-
-### 5.4. Prueba negativa: acceso denegado a Javier Maroto
-
-Para comprobar el funcionamiento de la regla de denegación por defecto, se asignó temporalmente el Portal de Pedidos a Javier Maroto.
-
-Javier no pertenecía al grupo `Mariscos Recio`, por lo que no cumplía la condición de la regla prioritaria.
-
-Después de resolver un problema inicial con sus credenciales, consiguió autenticarse correctamente en Okta.
-
-Sin embargo, al intentar abrir el Portal de Pedidos, recibió el mensaje:
-
-**«No tiene permiso para realizar la acción solicitada».**
-
-System Log confirmó que la denegación procedía de la Catch-all Rule.
-
-| Campo | Resultado |
-|---|---|
-| Fecha | 26/11/2026 |
-| Hora | 20:34:08 |
-| Actor | Javier Maroto |
-| Evento | Evaluation of sign-on policy |
-| Aplicación | Mariscos Recio - Portal de Pedidos |
-| Regla | Catch-all Rule |
-| Resultado | DENY |
-
-Esta prueba demostró que **tener una aplicación asignada y una sesión válida en Okta no garantiza que el usuario esté autorizado para acceder al recurso**.
-
-### 5.5. Comparación de accesos
+### 5.4. Comparación de accesos
 
 | Condición | Antonio Recio | Javier Maroto |
 |---|---|---|
 | Cuenta activa | Sí | Sí |
-| Inicio de sesión en Okta | Correcto | Correcto tras resolver las credenciales |
+| Autenticación en Okta | Correcta | Correcta tras restablecer la contraseña |
 | Aplicación asignada durante la prueba | Sí | Sí |
 | Miembro de `Mariscos Recio` | Sí | No |
 | Regla aplicada | Acceso resistente al phishing | Catch-all Rule |
-| Resultado de la política | ALLOW | DENY |
-| Acceso al Service Provider | Permitido | Denegado |
+| Resultado de la política | `ALLOW` | `DENY` |
+| Acceso al Service Provider | Permitido | Bloqueado |
 
-La comparación permitió validar tanto la regla de acceso autorizado como la regla de denegación por defecto.
+La denegación de Javier quedó registrada el 26/11/2026 a las 20:34:08 mediante el evento `policy.evaluate_sign_on`.
 
-### 5.6. Resultado final
+El resultado confirma que la asignación de una aplicación y el establecimiento de una sesión válida no garantizan por sí solos el acceso al recurso.
 
-La configuración permitió aplicar requisitos diferentes en función del recurso solicitado.
-
-Antonio pudo establecer una sesión global mediante contraseña y Okta Verify, pero necesitó satisfacer una App Sign-in Policy resistente al phishing para acceder al Portal de Pedidos.
-
-El registro de una passkey con Windows Hello permitió completar el proceso y federarse correctamente con IAMShowcase.
-
-Por su parte, Javier consiguió iniciar sesión en Okta y tenía asignada temporalmente la aplicación, pero la Catch-all Rule impidió el acceso.
-
-Todas las operaciones principales quedaron respaldadas por pruebas funcionales y eventos de System Log.
-
-**Resultado del laboratorio:** se verificó un modelo de autenticación reforzada basado en políticas de sesión y de aplicación, con MFA convencional, passkeys FIDO2, federación SAML y controles de acceso permitidos y denegados.
+Las cinco evidencias gráficas se encuentran en el apartado 4 y en el directorio [`screenshots`](screenshots/).
 
 ## 6. Problemas encontrados y decisiones técnicas
 
@@ -852,69 +732,32 @@ IAMShowcase acepta aserciones procedentes de distintos Identity Providers sin ex
 
 ## 7. Conclusiones
 
-El incidente de la tarjeta de crédito de Antonio Recio sirvió como punto de partida para implementar un modelo de autenticación reforzada en Okta, combinando **autenticación multifactor (MFA), passkeys FIDO2 WebAuthn y políticas de acceso específicas para aplicaciones**.
+Este laboratorio permitió implementar y verificar un modelo de autenticación reforzada en Okta mediante Global Session Policies, App Sign-in Policies, FIDO2 WebAuthn y federación SAML 2.0.
 
-El laboratorio permitió comprobar cómo Okta puede aplicar distintos requisitos de autenticación según el recurso solicitado.
+### 7.1. Principales aprendizajes
 
-Mediante la Global Session Policy `MFA Mariscos Recio`, Antonio tuvo que utilizar contraseña y Okta Verify para establecer una sesión en la organización.
+- **MFA y resistencia al phishing:** utilizar contraseña y TOTP proporciona autenticación multifactor, pero no satisface necesariamente requisitos de resistencia al phishing.
+- **Autenticación por aplicación:** una sesión global activa no elimina los requisitos específicos de autenticación de cada recurso.
+- **Autenticación y autorización:** una identidad autenticada y una aplicación asignada no garantizan el acceso si la política lo deniega.
+- **Default deny:** una Catch-all Rule restrictiva permite bloquear solicitudes que no coinciden con las condiciones de acceso autorizadas.
+- **Troubleshooting:** System Log permite identificar la diferencia entre un fallo de credenciales y una denegación provocada por una política.
+- **Federación de identidades:** la configuración de una integración SAML debe complementarse con pruebas reales de acceso al Service Provider.
 
-Posteriormente, se configuró la App Sign-in Policy `Acceso seguro Mariscos Recio` para exigir autenticación resistente al phishing al acceder al Portal de Pedidos.
+### 7.2. Aplicación profesional
 
-Las pruebas demostraron que la combinación de contraseña y código TOTP no era suficiente para completar ese acceso. Okta exigió registrar una passkey, que se configuró mediante Windows Hello.
+Los controles implementados son relevantes para entornos empresariales que necesitan proteger aplicaciones sensibles, establecer requisitos de autenticación según el riesgo del recurso e investigar incidencias de acceso.
 
-Tras completar el registro, Antonio pudo acceder al Service Provider IAMShowcase mediante SAML 2.0. El resultado quedó respaldado por la página de federación correcta y los eventos de autenticación registrados en System Log.
+La combinación de pruebas positivas y negativas permitió verificar el comportamiento de las políticas, en lugar de limitarse a comprobar que estaban configuradas.
 
-### Autenticación y autorización: dos controles diferentes
+### 7.3. Posibles ampliaciones
 
-Uno de los resultados más importantes fue comprobar que una sesión global activa no garantiza automáticamente el acceso a todas las aplicaciones.
+Como continuación del laboratorio, podrían evaluarse requisitos basados en el estado del dispositivo, Okta Verify FastPass y procedimientos de recuperación de autenticadores.
 
-Antonio pudo mantener su sesión en Okta y, aun así, tuvo que realizar una nueva verificación para acceder al Portal de Pedidos.
+Estas funcionalidades no se probaron durante el proyecto.
 
-También se comprobó que la asignación de una aplicación no implica necesariamente que el usuario esté autorizado para utilizarla.
+**Resultado final:** laboratorio completado, con autenticación multifactor, acceso resistente al phishing, federación SAML y denegación por política verificados mediante pruebas funcionales.
 
-Javier Maroto recibió temporalmente la aplicación y consiguió autenticarse correctamente en Okta. Sin embargo, al no pertenecer al grupo `Mariscos Recio`, su solicitud coincidió con la Catch-all Rule configurada para denegar el acceso.
-
-System Log registró el resultado `DENY`, confirmando que el bloqueo procedía de la política de autenticación de la aplicación.
-
-Esta prueba permitió demostrar la diferencia entre disponer de una identidad válida, tener una aplicación asignada y cumplir las condiciones necesarias para acceder a ella.
-
-### La importancia de investigar los eventos correctos
-
-Durante el primer intento de Javier aparecieron errores `INVALID_CREDENTIALS`.
-
-Inicialmente, estos errores impedían completar la prueba negativa, porque Javier todavía no había conseguido autenticarse correctamente.
-
-Después de restablecer su contraseña y recuperar el acceso al Dashboard, se repitió la prueba.
-
-Solo entonces fue posible confirmar una denegación real mediante la Catch-all Rule.
-
-La incidencia puso de manifiesto la importancia de identificar en qué fase del proceso se produce un fallo antes de atribuirlo a una política concreta.
-
-### Competencias IAM trabajadas
-
-- Configuración de Global Session Policies y App Sign-in Policies.
-- Aplicación de autenticación multifactor mediante contraseña y Okta Verify.
-- Implementación de autenticación resistente al phishing con passkeys FIDO2 WebAuthn.
-- Registro y utilización de credenciales mediante Windows Hello.
-- Integración de aplicaciones mediante SAML 2.0.
-- Validación de federación entre un Identity Provider y un Service Provider.
-- Aplicación del principio de denegación por defecto.
-- Comprobación de accesos permitidos y denegados.
-- Investigación de errores de autenticación y evaluación de políticas mediante System Log.
-
-### Limitaciones y posibles mejoras
-
-El Portal de Pedidos representaba una aplicación empresarial ficticia. La federación se realizó contra IAMShowcase, un Service Provider de demostración, y no contra una aplicación empresarial desarrollada para el laboratorio.
-
-Tampoco se implementaron controles corporativos de cumplimiento de dispositivos, gestión centralizada de passkeys o procedimientos de recuperación de autenticadores.
-
-Como ampliación, podría evaluarse la aplicación de políticas basadas en el estado del dispositivo y comparar el comportamiento de Windows Hello con Okta Verify FastPass.
-
-Estas funcionalidades no se probaron durante el laboratorio y no forman parte de los resultados acreditados.
-
-**Resultado final:** se implementó y verificó un modelo de autenticación reforzada que combina MFA convencional, autenticación resistente al phishing, federación SAML y autorización basada en políticas. Las pruebas positivas y negativas permitieron comprobar tanto el acceso legítimo como la denegación de solicitudes que no cumplían las condiciones establecidas.
-
-Antonio Recio ya puede acceder a su Portal de Pedidos sin depender exclusivamente de una contraseña. Y aunque en Montepinar cualquiera puede intentar aprovecharse de una tarjeta de crédito extraviada, al menos esta vez Okta ha conseguido impedir que Javi entre donde no le corresponde.
+Antonio Recio ya puede acceder a su Portal de Pedidos sin depender exclusivamente de una contraseña. Esta vez, al menos, Okta ha conseguido impedir que Javi entre donde no le corresponde.
 
 ## 8. Referencias
 
@@ -927,8 +770,8 @@ Antonio Recio ya puede acceder a su Portal de Pedidos sin depender exclusivament
 - [Okta — Create Phishing-resistant App Sign-in Policies](https://help.okta.com/oie/en-us/content/topics/identity-engine/authenticators/pr-set-up-policies.htm)
 - [Okta — Authentication Scenarios](https://help.okta.com/oie/en-us/content/topics/identity-engine/policies/asop-authentication-scenarios.htm)
 - [Okta — Create SAML App Integrations](https://help.okta.com/en-us/Content/topics/apps/apps_app_integration_wizard_saml.htm)
+- [Okta — System Log](https://help.okta.com/oie/en-us/Content/Topics/Reports/reports_syslog.htm)
 
-Okta — System Log
 
 ### Service Provider de pruebas
 
