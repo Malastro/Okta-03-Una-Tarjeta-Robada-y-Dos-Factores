@@ -162,23 +162,30 @@ La `Catch-all Rule`, situada en segunda posición, se configuró con `Access: De
 
 ### 3.7. Arquitectura de autenticación
 
+```mermaid
 flowchart TD
-    A[Usuario] --> B[Evaluación de Global Session Policy]
-    B --> C[Autenticación según política aplicable]
-    C --> D[Okta Dashboard]
-    D --> E{Aplicación asignada?}
-    E -->|No| N[Sin acceso a la aplicación]
-    E -->|Sí| F[App Sign-in Policy]
-    F --> G{Miembro de Mariscos Recio?}
-    G -->|Sí| H[Dos tipos de factores y resistencia al phishing]
-    H --> I{Requisitos satisfechos?}
-    I -->|Sí| J[ALLOW]
-    I -->|No| O[Acceso no completado]
-    J --> K[SSO SAML 2.0]
-    K --> L[IAMShowcase]
-    G -->|No| M[Catch-all Rule]
-    M --> P[DENY]
+    A["Usuario"] --> B["Global Session Policy"]
+    B --> C["Autenticación según política aplicable"]
+    C --> D["Okta Dashboard"]
+    D --> E{"¿Aplicación asignada?"}
 
+    E -->|No| N["Sin acceso a la aplicación"]
+    E -->|Sí| F["App Sign-in Policy"]
+
+    F --> G{"¿Miembro de Mariscos Recio?"}
+
+    G -->|Sí| H["Autenticación resistente al phishing"]
+    H --> I{"¿Requisitos satisfechos?"}
+
+    I -->|Sí| J["ALLOW"]
+    I -->|No| O["Acceso no completado"]
+
+    J --> K["SSO SAML 2.0"]
+    K --> L["IAMShowcase"]
+
+    G -->|No| M["Catch-all Rule"]
+    M --> P["DENY"]
+```
 
 La Global Session Policy controla los requisitos de establecimiento de sesión, mientras que la App Sign-in Policy establece las condiciones de acceso al Portal de Pedidos.
 
